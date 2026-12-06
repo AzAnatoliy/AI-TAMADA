@@ -1,0 +1,65 @@
+# AI-TAMADA — Скил: contest_announce
+# Сценарий объявления конкурса.
+
+name: contest_announce
+description: «Объявить конкурс: голос Левитана → слайды → камера на сцену»
+version: "1.0.0"
+
+triggers:
+  - "объяви конкурс"
+  - "начни конкурс"
+  - "contest start"
+
+parameters:
+  - name: contest_name
+    type: string
+    required: true
+    description: «Название конкурса»
+
+  - name: announcement_text
+    type: string
+    required: false
+    default: «Дорогие друзья! Объявляю конкурс: {contest_name}! Прошу участников на сцену.»
+
+steps:
+  - name: «Конкурсный режим света"
+    tool: device_control
+    params:
+      device: light_stage
+      action: dim
+      brightness: 100
+    on_failure: continue
+
+  - name: «Голосовое объявление (Левитан)»
+    tool: tts_speak
+    params:
+      text: "{announcement_text}"
+      agent: levitan
+      dante_channel: tamada_voice
+    on_failure: continue
+
+  - name: «Слайд конкурса на проектор»
+    tool: sync_push_deck
+    params:
+      deck_id: "contest"
+      slide: 1
+      target: "@group:all"
+    on_failure: continue
+
+  - name: «Камера на сцену»
+    tool: sync_push_camera
+    params:
+      camera: cam_2
+      target: "@group:all"
+      mode: follow
+    on_failure: continue
+
+security:
+  affects_physical_world: true
+  requires_confirmation: true
+  requires_role: [boss, creator]
+
+economy:
+  generation_cost_tokens: 1500
+  skill_call_cost_tokens: 250
+  saving_pct: 83

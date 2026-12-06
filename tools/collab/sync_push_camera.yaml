@@ -1,0 +1,43 @@
+# AI-TAMADA — Инструмент: sync_push_camera
+# Отправить камеру в плавающее окно участникам (Этап 22).
+name: sync_push_camera
+description: «Отправить камеру в плавающее окно участникам."
+version: "1.0.0"
+category: collab
+tags: [sync, camera, push, widget]
+
+triggers:
+  - «покажи камеру»
+  - «камеру на экран»
+  - "push camera"
+
+parameters:
+  - name: camera
+    type: string
+    required: true
+    description: «ID камеры (cam_1, cam_2, cam_3)»
+
+  - name: target
+    type: string
+    required: false
+    default: «@group:all»
+
+  - name: mode
+    type: string
+    required: false
+    default: follow
+    enum: [follow, free, locked]
+    description: «Режим окна: follow (следует), free (можно закрыть), locked (нельзя закрыть)»
+
+returns:
+  type: boolean
+
+security:
+  affects_physical_world: false
+  requires_confirmation: false
+  requires_role: [boss, creator, admin]
+
+execute:
+  command: "python ../../collab/sync-service/push.py --type camera --id {camera} --target '{target}' --mode {mode}"
+  timeout_sec: 5
+  success_exit_code: 0

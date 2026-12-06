@@ -1,0 +1,46 @@
+# AI-TAMADA — Инструмент: tts_speak
+# Синтез речи через голосовой тракт (Этап 6).
+name: tts_speak
+description: «Произнести текст голосом указанного агента через Dante."
+version: "1.0.0"
+category: voice
+tags: [tts, voice, speak, dante, agent]
+
+triggers:
+  - «скажи»
+  - «объяви»
+  - «произнеси»
+  - "speak"
+
+parameters:
+  - name: text
+    type: string
+    required: true
+    description: «Текст для произнесения»
+
+  - name: agent
+    type: string
+    required: false
+    default: levitan
+    enum: [levitan, zhvanetsky, anna]
+    description: «Имя агента (определяет голос)»
+
+  - name: dante_channel
+    type: string
+    required: false
+    default: tamada_voice
+    enum: [tamada_voice, conference, music_bg]
+    description: «Канал Dante для вывода»
+
+returns:
+  type: boolean
+
+security:
+  affects_physical_world: true
+  requires_confirmation: false
+  requires_role: [boss, creator, admin]
+
+execute:
+  command: "python ../../apps/voice/tts_speak.py --text '{text}' --agent {agent} --channel {dante_channel}"
+  timeout_sec: 30
+  success_exit_code: 0

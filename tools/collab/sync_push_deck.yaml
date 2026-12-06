@@ -1,0 +1,45 @@
+# AI-TAMADA — Инструмент: sync_push_deck
+# Отправить слайд презентации на экраны участников (Этап 21).
+name: sync_push_deck
+description: «Отправить слайд презентации на экраны участников через Sync-Service."
+version: "1.0.0"
+category: collab
+tags: [sync, presentation, deck, slides, push]
+
+triggers:
+  - «покажи слайд»
+  - «переключи слайд»
+  - "push deck"
+
+parameters:
+  - name: deck_id
+    type: string
+    required: true
+    description: «ID презентации»
+
+  - name: slide
+    type: integer
+    required: true
+    description: «Номер слайда (1-based)»
+
+  - name: target
+    type: string
+    required: false
+    default: «@group:all»
+    description: «Кому отправить: @group:all, @room:планёрка, @user:имя»
+
+returns:
+  type: boolean
+
+security:
+  affects_physical_world: false
+  requires_confirmation: false
+  requires_role: [boss, creator, admin]
+
+execute:
+  command: "python ../../collab/sync-service/push.py --type deck --id {deck_id} --slide {slide} --target '{target}'"
+  timeout_sec: 5
+  success_exit_code: 0
+
+# Конституция §17: State Sync, не стриминг экрана.
+# Трафик <5 Кбит/с, чёткая картинка.

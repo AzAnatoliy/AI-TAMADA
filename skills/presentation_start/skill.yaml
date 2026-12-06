@@ -1,0 +1,110 @@
+# AI-TAMADA — Скил: presentation_start
+# Конституция §13: Пример скила «начни презентацию».
+# Объединяет 4 инструмента в один сценарий.
+# Экономия: 1800 токенов (генерация кода) → 300 токенов (JSON-схема).
+
+name: presentation_start
+description: «Полный сценарий запуска презентации: проектор → вход → слайды → голос»
+version: "1.0.0"
+author: "Qwen (Прораб-Архитектор)"
+
+# Триггеры
+triggers:
+  - "начни презентацию"
+  - "режим презентации"
+  - "запусти презентацию"
+  - "start presentation"
+
+# Параметры скила (контекст)
+parameters:
+  - name: projector_ip
+    type: string
+    required: true
+    default_env: PROJECTOR_IP
+    description: "IP проектора Epson L2"
+
+  - name: deck_id
+    type: string
+    required: false
+    default: "main"
+    description: "ID презентации для Sync-Service (Этап 21)"
+
+  - name: slide
+    type: integer
+    required: false
+    default: 1
+    description: "Стартовый слайд"
+
+  - name: announcement_text
+    type: string
+    required: false
+    default: «Уважаемые гости! Начинаем презентацию. Прошу внимания.»
+    description: «Текст голосового объявления»
+
+# Шаги (последовательность инструментов)
+steps:
+  - name: «Включить проектор"
+    tool: pjlink_on
+    params:
+      host: "{projector_ip}"
+    on_failure: abort
+    note: «Если проектор не включился — дальше нет смысла»
+
+  - name: «Переключить на LAN-вход»
+    tool: pjlink_switch_input
+    params:
+      host: "{projector_ip}"
+      input: LAN
+    on_failure: continue
+    note: «LAN-вход для презентаций через Sync-Service»
+
+  - name: «Режим презентации (свет)»
+    tool: device_control
+    params:
+      device: light_main
+      action: dim
+      brightness: 20
+    on_failure: continue
+    note: «Приглушить свет в зале»
+
+  - name: «Отправить слайды на экраны»
+    tool: sync_push_deck
+    params:
+      deck_id: "{deck_id}"
+      slide: {slide}
+      target: "@group:all"
+    on_failure: continue
+    note: «State sync через Sync-Service (Этап 21)»
+
+  - name: «Голосовое объявление»
+    tool: tts_speak
+    params:
+      text: "{announcement_text}"
+      agent: levitan
+      dante_channel: tamada_voice
+    on_failure: continue
+    note: «Голос Левитана через Dante в микшер»
+
+# Возвращаемое значение
+returns:
+  type: object
+  fields:
+    - name: success
+      type: boolean
+    - name: steps_completed
+      type: integer
+    - name: projector_status
+      type: string
+
+# Безопасность
+security:
+  affects_physical_world: true
+  requires_confirmation: true
+  requires_role: [boss, creator]
+  # Скил включает физические действия: проектор + свет
+
+# Экономия токенов
+economy:
+  generation_cost_tokens: 1800  # Если бы LLM генерировал код
+  skill_call_cost_tokens: 300    # Вызов JSON-схемы скила
+  saving_pct: 83
