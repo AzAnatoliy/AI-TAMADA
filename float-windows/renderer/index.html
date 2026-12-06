@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Tamada Widget</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #000;
+            color: #fff;
+            font-family: 'Segoe UI', sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+        #widget-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #deck-slide {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        #camera-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .widget-header {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            background: rgba(0,0,0,0.7);
+            padding: 4px 8px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .close-btn {
+            cursor: pointer;
+            color: #ff4444;
+            font-weight: bold;
+        }
+        .close-btn.hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="widget-header" id="header">
+        <span id="widget-title">Tamada Widget</span>
+        <span class="close-btn" id="close-btn" onclick="closeWidget()">✕</span>
+    </div>
+    <div id="widget-container">
+        <img id="deck-slide" src="" alt="Slide" style="display:none;">
+        <video id="camera-feed" autoplay muted style="display:none;"></video>
+        <div id="placeholder">Загрузка...</div>
+    </div>
+
+    <script>
+        const config = window.tamada.getWidgetConfig();
+        document.getElementById('widget-title').textContent = `${config.type} (${config.mode})`;
+
+        // Скрыть кнопку закрытия для locked-режима
+        if (config.mode === 'locked') {
+            document.getElementById('close-btn').classList.add('hidden');
+        }
+
+        // Инициализация по типу виджета
+        if (config.type === 'deck') {
+            document.getElementById('deck-slide').style.display = 'block';
+            document.getElementById('placeholder').style.display = 'none';
+        } else if (config.type === 'camera') {
+            document.getElementById('camera-feed').style.display = 'block';
+            document.getElementById('placeholder').style.display = 'none';
+            // Подключение к RTSP-потоку через WebRTC (через LiveKit)
+            // Будет реализовано в Этапе 20
+        }
+
+        // Слушать обновления
+        window.tamada.onUpdate((updateConfig) => {
+            if (updateConfig.type === 'deck' && updateConfig.slide) {
+                const img = document.getElementById('deck-slide');
+                // Загрузить слайд из Sync-Service
+                img.src = `http://localhost:7891/decks/${updateConfig.deck_id}/${updateConfig.slide}.png`;
+            }
+            if (updateConfig.type === 'camera' && updateConfig.camera) {
+                // Обновить камеру
+            }
+        });
+
+        function closeWidget() {
+            window.tamada.closed(config.id);
+        }
+
+        // Уведомить main о готовности
+        window.tamada.ready(config.id);
+    </script>
+</body>
+</html>
