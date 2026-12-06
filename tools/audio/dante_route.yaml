@@ -1,0 +1,42 @@
+# AI-TAMADA — Инструмент: dante_route
+name: dante_route
+description: "Маршрутизировать аудио-канал в микшер через Dante Virtual Soundcard."
+version: "1.0.0"
+category: audio
+tags: [audio, dante, mixer, routing, soundcard]
+
+triggers:
+  - "маршрут звука"
+  - "направь голос в микшер"
+  - "dante route"
+
+parameters:
+  - name: channel
+    type: string
+    required: true
+    enum: [tamada_voice, conference, music_bg, reserved]
+    description: "Имя Dante-канала"
+
+  - name: mixer_channel
+    type: integer
+    required: true
+    description: "Канал на микшере (1-based)"
+
+returns:
+  type: boolean
+
+security:
+  affects_physical_world: true
+  requires_confirmation: true
+  requires_role: [boss, creator]
+
+execute:
+  command: "python dante_route.py --channel {channel} --mixer-channel {mixer_channel} --json"
+  timeout_sec: 5
+  success_exit_code: 0
+
+# Конституция §8: голос Тамады и конференции по РАЗНЫМ каналам
+notes:
+  - "tamada_voice → микшер 1-2 (AEC, компрессия)"
+  - "conference → микшер 3-4 (независимая обработка)"
+  - "music_bg → микшер 5-6 (фон)"
