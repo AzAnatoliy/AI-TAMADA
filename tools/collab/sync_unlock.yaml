@@ -1,0 +1,30 @@
+# AI-TAMADA — Инструмент: sync_unlock
+# Разблокировать окна группы (Этап 23).
+name: sync_unlock
+description: «Разблокировать окна группы."
+version: "1.0.0"
+category: collab
+tags: [sync, unlock, window, group]
+
+triggers:
+  - «разблокируй окна»
+  - "unlock windows"
+
+parameters:
+  - name: group
+    type: string
+    required: true
+    description: «Группа»
+
+returns:
+  type: boolean
+
+security:
+  affects_physical_world: false
+  requires_confirmation: false
+  requires_role: [boss, creator, admin]
+
+execute:
+  command: "python ../../collab/sync-service/push.py --type unlock --group '{group}'"
+  timeout_sec: 5
+  success_exit_code: 0

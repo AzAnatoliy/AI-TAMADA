@@ -1,0 +1,124 @@
+# AI-TAMADA — Скил: contest_mode
+# Этап 25: Полный сценарий конкурсного режима.
+
+name: contest_mode
+description: «Полный сценарий конкурса: свет → голос → слайды → камера → таймер»
+version: "1.0.0"
+author: "Qwen (Прораб-Архитектор)"
+
+triggers:
+  - «начни конкурс»
+  - «конкурсный режим»
+  - «объяви конкурс»
+  - "contest mode"
+
+parameters:
+  - name: contest_name
+    type: string
+    required: true
+    description: «Название конкурса»
+
+  - name: participants_count
+    type: integer
+    required: false
+    default: 5
+    description: «Количество участников»
+
+  - name: duration_min
+    type: integer
+    required: false
+    default: 30
+    description: «Длительность конкурса (мин)»
+
+  - name: agent
+    type: string
+    required: false
+    default: levitan
+    enum: [levitan, zhvanetsky, anna]
+    description: «Агент-ведущий (голос)»
+
+steps:
+  # 1. Конкурсный режим света
+  - name: «Конкурсный свет»
+    tool: device_control
+    params:
+      device: light_stage
+      action: dim
+      brightness: 100
+    on_failure: continue
+    note: «Полный свет на сцену»
+
+  - name: «Приглушить зал»
+    tool: device_control
+    params:
+      device: light_main
+      action: dim
+      brightness: 30
+    on_failure: continue
+
+  # 2. Голосовое объявление
+  - name: «Объявление конкурса»
+    tool: tts_speak
+    params:
+      text: «Дорогие друзья! Объявляю конкурс: {contest_name}! Прошу {participants_count} участников на сцену. Время на выступление: {duration_min} минут.»
+      agent: "{agent}"
+      dante_channel: tamada_voice
+    on_failure: continue
+
+  # 3. Слайд конкурса
+  - name: «Слайд конкурса»
+    tool: sync_push_deck
+    params:
+      deck_id: contest
+      slide: 1
+      target: "@group:all"
+    on_failure: continue
+
+  # 4. Камера на сцену (locked)
+  - name: «Камера на сцену»
+    tool: sync_push_camera
+    params:
+      camera: cam_2
+      target: "@group:all"
+      mode: locked
+    on_failure: continue
+    note: «Locked — нельзя закрыть, только контент»
+
+  # 5. Заблокировать окна гостей
+  - name: «Блокировка окон»
+    tool: sync_lock
+    params:
+      group: guests
+    on_failure: continue
+    note: «Гости не могут закрывать окна»
+
+  # 6. Запустить таймер
+  - name: «Таймер конкурса»
+    tool: agenda_start_timer
+    params:
+      duration_min: "{duration_min}"
+      title: «Конкурс: {contest_name}"
+    on_failure: continue
+
+security:
+  affects_physical_world: true
+  requires_confirmation: true
+  requires_role: [boss, creator]
+
+# После конкурса — разблокировка и благодарность
+post_actions:
+  - tool: sync_unlock
+    params:
+      group: guests
+  - tool: tts_speak
+    params:
+      text: «Конкурс завершён! Благодарю всех участников!»
+      agent: levitan
+
+# Жванецкий комментирует в процессе (опционально)
+sidekick_agent:
+  agent: zhvanetsky
+  trigger: «каждые 5 минут»
+  action: «ироничный комментарий хода конкурса»
+  tool: tts_speak
+  dante_channel: conference

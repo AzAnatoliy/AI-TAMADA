@@ -1,0 +1,30 @@
+# AI-TAMADA — Инструмент: sync_lock
+# Заблокировать окна группы (Этап 23).
+name: sync_lock
+description: «Заблокировать окна группы (нельзя закрыть).»
+version: "1.0.0"
+category: collab
+tags: [sync, lock, window, group]
+
+triggers:
+  - «заблокируй окна»
+  - "lock windows"
+
+parameters:
+  - name: group
+    type: string
+    required: true
+    description: «Группа (@group:guests, @group:арена)»
+
+returns:
+  type: boolean
+
+security:
+  affects_physical_world: false
+  requires_confirmation: false
+  requires_role: [boss, creator, admin]
+
+execute:
+  command: "python ../../collab/sync-service/push.py --type lock --group '{group}'"
+  timeout_sec: 5
+  success_exit_code: 0

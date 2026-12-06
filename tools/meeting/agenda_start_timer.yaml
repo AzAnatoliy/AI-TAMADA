@@ -1,0 +1,37 @@
+# AI-TAMADA — Инструмент: agenda_start_timer
+# Запустить таймер для повестки/конкурса (Этап 24).
+name: agenda_start_timer
+description: «Запустить обратный отсчёт таймера для пункта повестки или конкурса."
+version: "1.0.0"
+category: meeting
+tags: [agenda, timer, countdown, meeting]
+
+triggers:
+  - «запусти таймер»
+  - «таймер на»
+  - "start timer"
+
+parameters:
+  - name: duration_min
+    type: integer
+    required: true
+    description: «Длительность в минутах»
+
+  - name: title
+    type: string
+    required: false
+    default: «Таймер»
+    description: «Название (для виджета)»
+
+returns:
+  type: boolean
+
+security:
+  affects_physical_world: false
+  requires_confirmation: false
+  requires_role: [boss, creator, admin]
+
+execute:
+  command: "python ../../tools/meeting/timer_start.py --duration-min {duration_min} --title '{title}'"
+  timeout_sec: 5
+  success_exit_code: 0
