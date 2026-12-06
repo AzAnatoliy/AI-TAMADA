@@ -1,0 +1,102 @@
+{
+  // ============================================================
+  // AI-TAMADA — Настройки рабочего пространства VS Code
+  // Этап 2: Строитель (Roo Code / Roo Cline)
+  // ============================================================
+  // Подключается к локальному Ollama, модель tamada-coder.
+  // Прораб пишет код через SEARCH/REPLACE (Протокол выживания).
+  // ============================================================
+
+  "files.associations": {
+    "*.yaml": "yaml",
+    "*.yml": "yaml",
+    "Modelfile*": "dockerfile",
+    "*.modelfile": "dockerfile"
+  },
+
+  "files.encoding": "utf8",
+  "files.eol": "\n",
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+
+  "editor.formatOnSave": true,
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+  "editor.wordWrap": "on",
+  "editor.minimap.enabled": false,
+  "editor.bracketPairColorization.enabled": true,
+
+  // --- Python ---
+  "python.defaultInterpreterPath": "./venv/bin/python",
+  "python.formatting.provider": "black",
+  "python.linting.enabled": true,
+  "python.linting.pylintEnabled": false,
+  "python.linting.flake8Enabled": true,
+  "python.analysis.typeCheckingMode": "basic",
+
+  // --- YAML ---
+  "yaml.format.enable": true,
+  "yaml.schemas": {
+    "https://raw.githubusercontent.com/compose-spec/compose-spec/master/schema/compose-spec.json": [
+      "docker-compose.yml",
+      "docker-compose.yaml",
+      "compose.yml",
+      "compose.yaml"
+    ]
+  },
+
+  // --- Docker ---
+  "docker.dockerComposeBuild": true,
+  "docker.showStartPage": false,
+
+  // ============================================================
+  // Roo Code (Roo Cline) — Прораб
+  // ============================================================
+  // Провайдер: локальный Ollama
+  "roo-cline.apiProvider": "ollama",
+  "roo-cline.model": "tamada-coder",
+  "roo-cline.ollamaBaseUrl": "http://localhost:11434",
+  "roo-cline.ollamaApiOptionsCtxNum": 16384,
+
+  // Разрешённые инструменты (Прорабу доверяем код, но НЕ физический мир)
+  "roo-cline.allowedTools": [
+    "read_file",
+    "write_to_file",
+    "replace_in_file",
+    "execute_command",
+    "list_files",
+    "search_files",
+    "list_code_definition_names"
+  ],
+
+  // Read-only операции — всегда разрешены (без подтверждения)
+  "roo-cline.alwaysAllowReadOnly": true,
+  "roo-cline.alwaysAllowReadOnlyOutsideWorkspace": false,
+
+  // Запись файлов — требует подтверждения (безопасность)
+  "roo-cline.alwaysAllowWrite": false,
+  "roo-cline.alwaysAllowWriteOutsideWorkspace": false,
+
+  // Команды shell — требуют подтверждения ВСЕГДА
+  "roo-cline.alwaysAllowExecute": false,
+  "roo-cline.alwaysAllowBrowser": false,
+
+  // Команды браузера запрещены (Тамада не работает в браузере)
+  "roo-cline.browserToolEnabled": false,
+
+  // MCP-серверы (будут добавлены на этапе 6+)
+  "roo-cline.mcpServers": {},
+
+  // Автоматический режим одобрения — выключен (всё через подтверждение)
+  "roo-cline.autoApprovalEnabled": false,
+
+  // Настройки Terminal
+  "terminal.integrated.defaultProfile.windows": "PowerShell",
+  "terminal.integrated.scrollback": 10000,
+
+  // Git
+  "git.autofetch": true,
+  "git.confirmSync": false,
+  "git.enableSmartCommit": true,
+  "git.postCommitCommand": "none"
+}

@@ -1,0 +1,205 @@
+# ============================================================
+# AI-TAMADA — Правила маршрутизации (Дирижёр)
+# Этап 3: n8n + классификатор
+# ============================================================
+# Определяет, какая модель обрабатывает задачу.
+# См. Конституцию, Часть III, §9 (Гибридный интеллект).
+# ============================================================
+
+# --- Бюджет VRAM (RTX 3080, 10 GB) ---
+vram_budget:
+  total_gb: 10
+  max_concurrent_models: 2
+  keep_alive: 24h
+  warning_threshold_gb: 9
+
+# --- Модели ---
+models:
+
+  # === Локальные (Ollama) ===
+  tamada:
+    name: "tamada"
+    base: "qwen2.5:7b"
+    vram_gb: 5.0
+    role: "executor"
+    description: «Тамада-Исполнитель (Дворецкий). Простые команды, управление устройствами.»
+    always_loaded: true
+
+  tamada-coder:
+    name: "tamada-coder"
+    base: "qwen2.5-coder:7b"
+    vram_gb: 5.0
+    role: "builder"
+    description: «Тамада-Строитель (Прораб). Код, починка, рефакторинг.»
+    always_loaded: true
+
+  qwen-vl:
+    name: "qwen2.5vl:7b"
+    vram_gb: 5.0
+    role: "vision"
+    description: «Анализ сцен с камер. Выгружает coder при запуске.»
+    always_loaded: false
+    conflicts_with: [tamada-coder]
+
+  qwen-14b:
+    name: "qwen2.5:14b"
+    vram_gb: 9.0
+    role: "medium"
+    description: «Средние задачи. ВНИМАНИЕ: занимает ~9 GB — выгружает ВСЕ другие модели.»
+    always_loaded: false
+    conflicts_with: [tamada, tamada-coder, qwen-vl]
+    note: «Запускать ТОЛЬКО когда все тяжёлые модели выгружены.»
+
+  nomic-embed:
+    name: "nomic-embed-text"
+    vram_gb: 0.3
+    role: "embeddings"
+    description: «Эмбеддинги для Qdrant. Всегда в памяти.»
+    always_loaded: true
+
+  # === Облачные (резерв, требуют API-ключ) ===
+  claude-sonnet:
+    provider: "anthropic"
+    model: "claude-3-5-sonnet"
+    use_for: [architecture, complex_reasoning, migration]
+    requires_api_key: true
+    env_var: "ANTHROPIC_API_KEY"
+    cost_per_1k_tokens: 0.003
+
+  o1-preview:
+    provider: "openai"
+    model: "o1-preview"
+    use_for: [math, deep_reasoning, computation]
+    requires_api_key: true
+    env_var: "OPENAI_API_KEY"
+    cost_per_1k_tokens: 0.015
+
+# --- Правила маршрутизации ---
+# Порядок важен: первое совпадение побеждает.
+routing:
+
+  # 1. Физический мир — ВСЕГДА подтверждение (Правило 4)
+  - name: physical
+    priority: 100
+    condition:
+      targets: [projector, power, lock, door, light_main, dante]
+      keywords: [включи проектор, выключи проектор, питание, замок, дверь]
+    model: tamada
+    requires_confirmation: true
+    requires_role: [boss, creator]
+    note: «Безопасность превыше удобства. Физический мир — только через подтверждение.»
+
+  # 2. Код → Строитель
+  - name: code
+    priority: 90
+    condition:
+      keywords: [напиши код, добавь функцию, почини, исправь баг, рефакторинг, добавь модуль]
+      file_operations: true
+    model: tamada-coder
+    cloud_fallback: claude-sonnet
+    fallback_condition: «Если задача требует >4K токенов генерации»
+
+  # 3. Зрение → VL модель
+  - name: vision
+    priority: 80
+    condition:
+      input_type: [image, camera_snapshot]
+      keywords: [что на фото, анализируй камеру, кто пришёл, что происходит]
+    model: qwen-vl
+    preload_action: «Выгрузить tamada-coder»
+    postload_action: «Восстановить tamada-coder»
+
+  # 4. Математика → o1 (облако)
+  - name: math
+    priority: 70
+    condition:
+      keywords: [вычисли, посчитай, математика, формула, уравнение, интеграл]
+      complexity: high
+    model: o1-preview
+    cloud_fallback: true
+    requires_api_key: true
+    note: «Единственный маршрут, который ВСЕГДА идёт в облако.»
+
+  # 5. Сложное / Архитектура → Claude (облако)
+  - name: complex
+    priority: 60
+    condition:
+      complexity: high
+      keywords: [спроектируй, архитектура, миграция, рефакторинг системы, дизайн БД]
+      estimated_tokens_min: 2000
+    model: claude-sonnet
+    cloud_fallback: true
+    requires_api_key: true
+    requires_confirmation: false
+    note: «Облако — крайняя мера (Правило 1). Спросить Царя Батюшку перед отправкой.»
+
+  # 6. Средние задачи → 14B (локально, если VRAM свободен)
+  - name: medium
+    priority: 50
+    condition:
+      complexity: medium
+      estimated_tokens_range: [500, 2000]
+    model: qwen-14b
+    cloud_fallback: claude-sonnet
+    fallback_condition: «Если VRAM занят или модель недоступна»
+    preload_action: «Выгрузить tamada И tamada-coder»
+    postload_action: «Восстановить tamada и tamada-coder»
+
+  # 7. Простые задачи → Исполнитель (по умолчанию)
+  - name: simple
+    priority: 10
+    condition:
+      keywords: [включи, выключи, покажи, скажи, объяви, старт, стоп, статус]
+      max_tokens_estimate: 500
+    model: tamada
+    cloud_fallback: false
+
+  # 8. Fallback — всё остальное → Исполнитель
+  - name: default
+    priority: 0
+    condition:
+      catch_all: true
+    model: tamada
+    note: «Если ни одно правило не сработало — пойдёт к Исполнителю.»
+
+# --- Классификатор ---
+classifier:
+  model: tamada
+  prompt_file: classifier-prompt.txt
+  output_format: json
+  max_tokens: 100
+  temperature: 0.1
+  fields:
+    - route_name
+    - confidence
+    - estimated_tokens
+    - requires_confirmation
+    - detected_keywords
+
+# --- Экономия токенов (Конституция, §11) ---
+economy:
+  rag:
+    enabled: true
+    vector_db: qdrant
+    max_fragments: 5
+    similarity_threshold: 0.85
+  prompt_caching:
+    enabled: true
+    cache_ttl: 3600
+    estimated_saving_pct: 60
+  summarization:
+    enabled: true
+    trigger_message_count: 10
+    summary_model: tamada
+    max_summary_tokens: 500
+  total_estimated_saving_pct: 80
+
+# --- Самопочинка (Конституция, §9) ---
+self_healing:
+  max_retries: 3
+  on_failure:
+    - read_logs
+    - restart_container
+    - check_vram
+    - report_to_creator
+  monitoring: uptime-kuma

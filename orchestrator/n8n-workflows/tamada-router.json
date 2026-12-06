@@ -1,0 +1,135 @@
+{
+  "name": "Tamada Router",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "tamada",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "tamada-webhook"
+    },
+    {
+      "parameters": {
+        "model": "tamada",
+        "prompt": "={{ $json.message }}\n\n---\nКлассифицируй эту задачу по правилам. Верни СТРОГО JSON с полями: route_name, confidence, estimated_tokens, requires_confirmation, detected_keywords.",
+        "options": {
+          "temperature": 0.1,
+          "num_predict": 100
+        }
+      },
+      "id": "ollama-classify",
+      "name": "Classify (tamada)",
+      "type": "n8n-nodes-base.ollama",
+      "typeVersion": 1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "dataType": "string",
+        "value1": "={{ JSON.parse($json.response).route_name }}",
+        "rules": {
+          "rules": [
+            {"value2": "simple", "outputKey": "simple"},
+            {"value2": "code", "outputKey": "code"},
+            {"value2": "vision", "outputKey": "vision"},
+            {"value2": "math", "outputKey": "math"},
+            {"value2": "complex", "outputKey": "complex"},
+            {"value2": "medium", "outputKey": "medium"},
+            {"value2": "physical", "outputKey": "physical"},
+            {"value2": "default", "outputKey": "default"}
+          ]
+        },
+        "fallbackOutput": 7
+      },
+      "id": "switch-route",
+      "name": "Route Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "model": "tamada",
+        "prompt": "={{ $('Webhook').item.json.message }}",
+        "options": {
+          "temperature": 0.3,
+          "num_predict": 2048
+        }
+      },
+      "id": "ollama-simple",
+      "name": "Execute (tamada)",
+      "type": "n8n-nodes-base.ollama",
+      "typeVersion": 1,
+      "position": [900, 100]
+    },
+    {
+      "parameters": {
+        "model": "tamada-coder",
+        "prompt": "={{ $('Webhook').item.json.message }}",
+        "options": {
+          "temperature": 0.2,
+          "num_predict": 4096
+        }
+      },
+      "id": "ollama-code",
+      "name": "Build (tamada-coder)",
+      "type": "n8n-nodes-base.ollama",
+      "typeVersion": 1,
+      "position": [900, 220]
+    },
+    {
+      "parameters": {
+        "model": "qwen2.5vl:7b",
+        "prompt": "={{ $('Webhook').item.json.message }}",
+        "images": "={{ $('Webhook').item.json.image_base64 }}",
+        "options": {}
+      },
+      "id": "ollama-vision",
+      "name": "Analyze (qwen-vl)",
+      "type": "n8n-nodes-base.ollama",
+      "typeVersion": 1,
+      "position": [900, 340]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"response\": \"{{ $json.response }}\", \"model\": \"{{ $json.model }}\"}",
+        "options": {}
+      },
+      "id": "respond",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1140, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {"main": [[{"node": "Classify (tamada)", "type": "main", "index": 0}]]},
+    "Classify (tamada)": {"main": [[{"node": "Route Switch", "type": "main", "index": 0}]]},
+    "Route Switch": {
+      "main": [
+        [{"node": "Execute (tamada)", "type": "main", "index": 0}],
+        [{"node": "Build (tamada-coder)", "type": "main", "index": 0}],
+        [{"node": "Analyze (qwen-vl)", "type": "main", "index": 0}],
+        [],
+        [],
+        [],
+        [{"node": "Execute (tamada)", "type": "main", "index": 0}],
+        [{"node": "Execute (tamada)", "type": "main", "index": 0}]
+      ]
+    },
+    "Execute (tamada)": {"main": [[{"node": "Respond", "type": "main", "index": 0}]]},
+    "Build (tamada-coder)": {"main": [[{"node": "Respond", "type": "main", "index": 0}]]},
+    "Analyze (qwen-vl)": {"main": [[{"node": "Respond", "type": "main", "index": 0}]]}
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
