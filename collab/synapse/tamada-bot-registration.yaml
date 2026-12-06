@@ -1,0 +1,46 @@
+# ============================================================
+# AI-TAMADA — Tamada-Bot registration (Этап 19)
+# Регистрация Application Service в Matrix Synapse.
+# Это позволяет Tamada-Bot читать и отправлять сообщения от имени
+# виртуального пользователя @tamada:tamada.local
+# ============================================================
+
+# Уникальный ID сервиса
+id: "tamada-bot"
+
+# URL, на котором Tamada-Bot слушает события от Synapse
+url: "http://tamada-bot:8091"
+
+# Имя виртуального пользователя для бота
+as_token: "${TAMADA_BOT_AS_TOKEN}"
+hs_token: "${TAMADA_BOT_HS_TOKEN}"
+
+# Имя виртуального пользователя
+sender_localpart: "tamada"
+
+# Разрешенные имена пользователей (глобальный неймспейс)
+namespaces:
+  users:
+    - exclusive: true
+      regex: "@tamada_.*"
+    - exclusive: true
+      regex: "@levitan"
+    - exclusive: true
+      regex: "@zhvanetsky"
+    - exclusive: true
+      regex: "@anna"
+  rooms:
+    - exclusive: false
+      regex: "#.*:tamada.local"
+  aliases:
+    - exclusive: false
+      regex: "#.*:tamada.local"
+
+# Подписаться на события
+depush: false
+
+# Rate limiting для бота
+rate_limited: false
+
+# Поддержка ephemeral событий (typing, receipts)
+supports_ephemeral: true

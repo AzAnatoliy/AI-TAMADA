@@ -1,0 +1,41 @@
+{
+  "default_server_config": {
+    "m.homeserver": {
+      "base_url": "http://localhost:8008",
+      "server_name": "tamada.local"
+    }
+  },
+  "brand": "Tamada Element",
+  "disable_custom_urls": true,
+  "disable_guests": true,
+  "default_federate": false,
+  "default_theme": "dark",
+  "features": {
+    "feature_spaces": true,
+    "feature_video_rooms": true,
+    "feature_element_call_video_rooms": true
+  },
+  "embedded_pages": {
+    "homeUrl": "https://localhost:3000",
+    "welcomeUrl": ""
+  },
+  "setting_defaults": {
+    "showNotification": true,
+    "breadcrumbs": true,
+    "useCompactLayout": false,
+    "showTabBar": true,
+    "showInternalCallUI": true
+  },
+  "jitsi": {
+    "preferred_domain": "meet.jit.si"
+  },
+  "map_style_url": "",
+  "disable_3pid_login": true,
+  "disable_login_form": false,
+  "integration_manager": {
+    "enabled": false
+  },
+  "room_directory": {
+    "servers": ["tamada.local"]
+  }
+}

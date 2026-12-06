@@ -1,0 +1,77 @@
+# ============================================================
+# AI-TAMADA — Docker Compose для Matrix Synapse (Этап 17)
+# Добавить к основному docker-compose.yml
+# ============================================================
+
+services:
+
+  # --- PostgreSQL для Synapse ---
+  postgres-synapse:
+    image: postgres:15-alpine
+    container_name: tamada-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: synapse_user
+      POSTGRES_PASSWORD: ${SYNAPSE_DB_PASSWORD}
+      POSTGRES_DB: synapse
+    volumes:
+      - postgres-synapse-data:/var/lib/postgresql/data
+    networks: [tamada-net]
+
+  # --- Matrix Synapse ---
+  synapse:
+    image: matrixdotorg/synapse:latest
+    container_name: tamada-synapse
+    restart: unless-stopped
+    ports:
+      - "8008:8008"
+      - "8448:8448"
+    volumes:
+      - synapse-data:/data
+      - ./collab/synapse:/config:ro
+    environment:
+      - SYNAPSE_SERVER_NAME=tamada.local
+      - SYNAPSE_DB_PASSWORD=${SYNAPSE_DB_PASSWORD}
+      - SYNAPSE_REGISTRATION_SECRET=${SYNAPSE_REGISTRATION_SECRET}
+      - TAMADA_BOT_AS_TOKEN=${TAMADA_BOT_AS_TOKEN}
+      - TAMADA_BOT_HS_TOKEN=${TAMADA_BOT_HS_TOKEN}
+    depends_on:
+      - postgres-synapse
+    networks: [tamada-net]
+
+  # --- Element Web (клиент Matrix) ---
+  element:
+    image: vectorim/element-web:latest
+    container_name: tamada-element
+    restart: unless-stopped
+    ports:
+      - "8090:80"
+    volumes:
+      - ./collab/element/config.json:/app/config.json:ro
+    networks: [tamada-net]
+
+  # --- Tamada-Bot (Application Service) ---
+  tamada-bot:
+    build: ./collab/tamada-bot
+    container_name: tamada-bot
+    restart: unless-stopped
+    ports:
+      - "8091:8091"
+    volumes:
+      - ./collab/tamada-bot:/app:ro
+      - ./tools:/workspace/tools:ro
+      - ./skills:/workspace/skills:ro
+      - ./orchestrator:/workspace/orchestrator:ro
+    environment:
+      - MATRIX_HOMESERVER=http://synapse:8008
+      - TAMADA_BOT_AS_TOKEN=${TAMADA_BOT_AS_TOKEN}
+      - OLLAMA_HOST=http://ollama:11434
+      - N8N_HOST=http://n8n:5678
+    depends_on:
+      - synapse
+      - ollama
+    networks: [tamada-net]
+
+volumes:
+  postgres-synapse-data:
+  synapse-data:

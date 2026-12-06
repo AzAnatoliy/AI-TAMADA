@@ -1,0 +1,115 @@
+# ============================================================
+# AI-TAMADA — Matrix Synapse configuration (Этап 17)
+# Локальный сервер чата, без федерации.
+# Конституция §16: Matrix Synapse + Element Web (локально, без федерации).
+# ============================================================
+
+# Базовые настройки
+server_name: "tamada.local"
+
+# Сетевые порты (внутри Docker-сети tamada-net)
+listeners:
+  - port: 8008
+    type: http
+    x_forwarded: true
+    resources:
+      - names: [client, federation]
+        compress: false
+
+  - port: 8448
+    type: http
+    resources:
+      - names: [federation]
+
+# База данных
+database:
+  name: psycopg2
+  args:
+    user: synapse_user
+    password: ${SYNAPSE_DB_PASSWORD}
+    database: synapse
+    host: tamada-postgres
+    port: 5432
+    cp_min: 5
+    cp_max: 20
+
+# Медиа-хранилище
+media_store_path: "/data/media"
+uploads_path: "/data/uploads"
+max_upload_size: "100M"
+max_image_pixels: "32M"
+
+# Файлы
+url_preview_enabled: true
+url_preview_ip_range_blacklist:
+  - "127.0.0.0/8"
+  - "10.0.0.0/8"
+  - "172.16.0.0/12"
+  - "192.168.0.0/16"
+
+# ФЕДЕРАЦИЯ: ОТКЛЮЧЕНА (Конституция §16)
+federation_domain_whitelist: []
+allow_public_rooms_without_auth: false
+allow_public_rooms_over_federation: false
+
+# Регистрация
+enable_registration: false  # Только через админ-API
+registration_shared_secret: "${SYNAPSE_REGISTRATION_SECRET}"
+
+# Логирование
+log_config: "/data/tamada.local.log.config"
+
+# Отчёты об использовании (отключено)
+report_stats: false
+
+# Signing key (генерируется при первом запуске)
+signing_key_path: "/data/tamada.local.signing.key"
+
+# Trusted key servers (только локальный)
+trusted_key_servers:
+  - server_name: "tamada.local"
+    verify_keys: {}
+
+# Пользователь-агент для отслеживания клиентов
+user_agent_suffix: "tamada.local"
+
+# Отключаем поиск пользователей (приватность)
+user_directory:
+  search_all_users: false
+  prefer_local_users: true
+
+# Авто-создание комнат при регистрации (опционально)
+auto_join_rooms:
+  - "#arena:tamada.local"        # Главная арена
+  - "#announce:tamada.local"      # Объявления
+
+# Отправка сообщений (SMTP для уведомлений)
+email:
+  enabled: false  # Локальная система, email не нужен
+
+# Отключаем проверку версий клиентов
+experimental_features:
+  spaces_enabled: true  # Группы (Этап 18)
+  msc3266_enabled: true  # Room summary API
+
+# Rate limiting
+rc_message:
+  per_second: 5
+  burst_count: 50
+
+rc_login:
+  address:
+    per_second: 0.17
+    burst_count: 3
+
+# Тамада-Bot (Этап 19)
+app_service_config_files:
+  - "/data/tamada-bot-registration.yaml"
+
+# Плагины (опционально)
+modules:
+  - module: "tamada_access_control.AccessControlModule"
+    config:
+      enabled: true
+      enforce_roles: true
+      default_role: "guest"
