@@ -1,0 +1,35 @@
+# AI-TAMADA — Инструмент: yolo_detect
+name: yolo_detect
+description: "Детекция объектов на изображении через YOLOv8s."
+version: "1.0.0"
+category: camera
+tags: [camera, yolo, detection, objects]
+
+triggers:
+  - "кто на фото"
+  - "детекция объектов"
+  - "yolo detect"
+
+parameters:
+  - name: image
+    type: string
+    required: true
+    description: "Путь к изображению"
+
+returns:
+  type: object
+  fields:
+    - name: count
+      type: integer
+    - name: detections
+      type: array
+
+security:
+  affects_physical_world: false
+  requires_confirmation: false
+  requires_role: [guest, boss, creator, admin]
+
+execute:
+  command: "python yolo_detect.py --image {image} --json"
+  timeout_sec: 10
+  success_exit_code: 0

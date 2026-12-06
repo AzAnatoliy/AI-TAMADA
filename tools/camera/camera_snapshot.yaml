@@ -1,0 +1,37 @@
+# AI-TAMADA — Инструмент: camera_snapshot
+name: camera_snapshot
+description: "Захватить снимок с камеры (RTSP/USB/ONVIF)."
+version: "1.0.0"
+category: camera
+tags: [camera, snapshot, rtsp, capture]
+
+triggers:
+  - "снимок камеры"
+  - "что в зале"
+  - "camera snapshot"
+
+parameters:
+  - name: camera
+    type: string
+    required: true
+    description: "ID камеры (cam_1, cam_2, cam_3)"
+
+returns:
+  type: object
+  fields:
+    - name: camera
+      type: string
+    - name: snapshot
+      type: string
+    - name: success
+      type: boolean
+
+security:
+  affects_physical_world: false
+  requires_confirmation: false
+  requires_role: [guest, boss, creator, admin]
+
+execute:
+  command: "python camera_snapshot.py --camera {camera} --json"
+  timeout_sec: 15
+  success_exit_code: 0

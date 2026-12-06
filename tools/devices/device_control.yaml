@@ -1,0 +1,64 @@
+# AI-TAMADA — Инструмент: device_control
+name: device_control
+description: "Управление устройством через Home Assistant (свет, розетки, замки)."
+version: "1.0.0"
+category: devices
+tags: [devices, homeassistant, light, switch, mqtt]
+
+triggers:
+  - "включи свет"
+  - "выключи свет"
+  - "приглуши свет"
+  - "режим презентации"
+  - "device control"
+
+parameters:
+  - name: device
+    type: string
+    required: true
+    enum: [light_main, light_stage, light_ambient, socket_projector, door_main]
+    description: "Имя устройства"
+
+  - name: action
+    type: string
+    required: true
+    enum: [on, off, dim, status]
+    description: "Действие"
+
+  - name: brightness
+    type: integer
+    required: false
+    min: 0
+    max: 100
+    description: "Яркость в процентах (только для action=dim)"
+
+returns:
+  type: boolean
+
+security:
+  affects_physical_world: true
+  requires_confirmation: true
+  requires_role: [boss, creator]
+  # Правило 4: Физический мир — только через подтверждение
+  # door_main, socket_projector = security: critical (двойное подтверждение)
+
+execute:
+  command: "python homeassistant.py --device {device} --action {action}"
+  timeout_sec: 10
+  success_exit_code: 0
+
+# Сценарии
+scenarios:
+  presentation_mode:
+    description: "Приглушить зал, выключить амбиент, 80% на сцене"
+    actions:
+      - device: light_main, action: dim, brightness: 20
+      - device: light_ambient, action: off
+      - device: light_stage, action: dim, brightness: 80
+
+  party_mode:
+    description: "Яркий свет, музыка"
+    actions:
+      - device: light_main, action: dim, brightness: 100
+      - device: light_stage, action: dim, brightness: 100
+      - device: light_ambient, action: dim, brightness: 50
