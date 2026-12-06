@@ -1,0 +1,1 @@
+# apps/voice/ — голосовой тракт: ASIO → Silero VAD → Whisper → XTTS → RVC → Dante

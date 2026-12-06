@@ -1,0 +1,4 @@
+# users/ — профили пользователей
+# {username}/profile.json, avatar.jpg, voice_sample.wav
+# Роли: Гость, Босс, Создатель (Царь Батюшка), Админ
+# avatar.jpg и voice_sample.wav в .gitignore (приватные данные)

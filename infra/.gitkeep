@@ -1,0 +1,3 @@
+# infra/ — инфраструктура
+# docker-compose.yml, configs, backups
+# Docker Desktop + WSL2, Git, SQLite, Qdrant

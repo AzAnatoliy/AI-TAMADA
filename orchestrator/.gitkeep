@@ -1,0 +1,3 @@
+# orchestrator/ — дирижёр системы
+# n8n-workflows, routing-rules.yaml
+# Маршрутизация: Простое→7B, Среднее→14B, Сложное→Claude, Математика→o1
