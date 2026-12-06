@@ -1,0 +1,115 @@
+# AI-TAMADA — Матрица прав (Этап 14)
+# Конституция §15: Роли, группы, матрица прав.
+
+# Роли
+roles:
+  guest:
+    name: «Гость»
+    level: 0
+    description: «Видит только чат и камеры»
+    permissions:
+      - chat.read
+      - camera.view
+      - profile.self
+      - voice.record
+
+  boss:
+    name: «Босс»
+    level: 1
+    description: «Управляет устройствами»
+    permissions:
+      - chat.read
+      - chat.write
+      - camera.view
+      - device.control
+      - projector.control
+      - audio.control
+      - light.control
+      - meeting.start
+      - meeting.manage
+      - presentation.push
+      - window.lock
+      - profile.self
+      - voice.record
+
+  creator:
+    name: «Создатель (Царь Батюшка)»
+    level: 2
+    description: «Полный доступ, создаёт агентов»
+    permissions:
+      - "*"  # Все права
+
+  admin:
+    name: «Админ»
+    level: 3
+    description: «Технический администратор»
+    permissions:
+      - "*"
+      - user.manage
+      - system.config
+      - system.restart
+
+# Матрица: действие → минимальная роль
+permissions_matrix:
+  # Просмотр
+  chat.read: guest
+  chat.write: boss
+  camera.view: guest
+
+  # Устройства (физический мир — Правило 4)
+  device.control: boss
+  projector.control: boss
+  audio.control: boss
+  light.control: boss
+
+  # Презентации
+  meeting.start: boss
+  meeting.manage: boss
+  presentation.push: boss
+  window.lock: boss
+
+  # Агенты и система
+  agent.create: creator
+  agent.manage: creator
+  system.config: admin
+  system.restart: admin
+  user.manage: admin
+
+  # Профиль
+  profile.self: guest
+  voice.record: guest
+
+# Критические действия (двойное подтверждение)
+critical_actions:
+  door.open: creator
+  door.close: creator
+  power.projector_cutoff: creator
+  system.shutdown: admin
+
+# Группы (Spaces)
+space_types:
+  organizational:
+    description: «Постоянные (арена, отдел)»
+    ttl: null
+
+  event:
+    description: «Мероприятия (конкурс-2026)»
+    ttl: null
+
+  temporary:
+    description: «Временные (TTL)»
+    ttl_hours: 24
+
+# Группы по умолчанию
+default_spaces:
+  - id: arena
+    name: «Арена»
+    type: organizational
+
+  - id: planerka
+    name: «Планёрка»
+    type: organizational
+
+  - id: contest-2026
+    name: «Конкурс 2026»
+    type: event

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#e94560">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <title>Тамада</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #1a1a2e;
+            color: #fff;
+            min-height: 100vh;
+            padding-bottom: 70px;
+        }
+        .header {
+            background: linear-gradient(135deg, #e94560, #0f3460);
+            padding: 20px 16px;
+            text-align: center;
+        }
+        .header h1 { font-size: 24px; }
+        .header .subtitle { font-size: 14px; opacity: 0.8; margin-top: 4px; }
+        .view { display: none; padding: 16px; }
+        .view.active { display: block; }
+        .card {
+            background: #16213e;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+        .card h2 { font-size: 18px; margin-bottom: 8px; }
+        .btn {
+            background: #e94560;
+            color: #fff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 8px;
+        }
+        .btn:active { background: #c73e54; }
+        .btn.secondary { background: #0f3460; }
+        input[type="text"], textarea {
+            width: 100%;
+            background: #1a1a2e;
+            border: 1px solid #0f3460;
+            color: #fff;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+        .device-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .device-card {
+            background: #16213e;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .device-card .icon { font-size: 32px; }
+        .device-card .name { font-size: 14px; margin-top: 4px; }
+        .camera-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .camera-feed {
+            background: #000;
+            aspect-ratio: 16/9;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .camera-feed img { width: 100%; height: 100%; object-fit: cover; }
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #16213e;
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0;
+            border-top: 1px solid #0f3460;
+        }
+        .nav-item {
+            background: none;
+            border: none;
+            color: #888;
+            font-size: 12px;
+            cursor: pointer;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .nav-item.active { color: #e94560; }
+        .nav-item .icon { font-size: 24px; }
+        .voice-recorder {
+            text-align: center;
+            padding: 20px 0;
+        }
+        .record-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: #e94560;
+            border: none;
+            color: #fff;
+            font-size: 32px;
+            cursor: pointer;
+            margin: 20px auto;
+            display: block;
+        }
+        .record-btn.recording { background: #ff4444; animation: pulse 1s infinite; }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .timer { font-size: 24px; font-family: monospace; margin: 12px 0; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>👑 Тамада</h1>
+        <div class="subtitle" id="user-info">Царь Батюшка</div>
+    </div>
+
+    <!-- ЧАТ -->
+    <div id="view-chat" class="view active">
+        <div class="card">
+            <h2>Чат с Тамадой</h2>
+            <div id="chat-messages" style="max-height: 300px; overflow-y: auto; margin-bottom: 8px;">
+                <div style="color: #888; text-align: center; padding: 20px;">
+                    Начните разговор с Тамадой
+                </div>
+            </div>
+            <input type="text" id="chat-input" placeholder="Напишите сообщение...">
+            <button class="btn" onclick="sendMessage()">Отправить</button>
+            <button class="btn secondary" onclick="startVoiceInput()">🎤 Голосовой ввод</button>
+        </div>
+    </div>
+
+    <!-- КАМЕРЫ -->
+    <div id="view-cameras" class="view">
+        <div class="card">
+            <h2>Камеры</h2>
+            <div class="camera-grid">
+                <div class="camera-feed"><img src="http://localhost:8090/api/cam_1/snapshot" alt="cam_1"></div>
+                <div class="camera-feed"><img src="http://localhost:8090/api/cam_2/snapshot" alt="cam_2"></div>
+                <div class="camera-feed"><img src="http://localhost:8090/api/cam_3/snapshot" alt="cam_3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- УСТРОЙСТВА -->
+    <div id="view-devices" class="view">
+        <div class="card">
+            <h2>Устройства</h2>
+            <div class="device-grid">
+                <div class="device-card" onclick="toggleDevice('light_main')">
+                    <div class="icon">💡</div>
+                    <div class="name">Свет (зал)</div>
+                </div>
+                <div class="device-card" onclick="toggleDevice('light_stage')">
+                    <div class="icon">🎭</div>
+                    <div class="name">Свет (сцена)</div>
+                </div>
+                <div class="device-card" onclick="toggleDevice('projector')">
+                    <div class="icon">📽️</div>
+                    <div class="name">Проектор</div>
+                </div>
+                <div class="device-card" onclick="toggleDevice('audio')">
+                    <div class="icon">🔊</div>
+                    <div class="name">Звук</div>
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <h2>Сценарии</h2>
+            <button class="btn" onclick="runScenario('presentation_start')">📊 Режим презентации</button>
+            <button class="btn secondary" onclick="runScenario('contest_announce')">🎉 Конкурсный режим</button>
+        </div>
+    </div>
+
+    <!-- ПРОФИЛЬ -->
+    <div id="view-profile" class="view">
+        <div class="card">
+            <h2>Профиль</h2>
+            <p>Пользователь: <strong id="profile-name">Царь Батюшка</strong></p>
+            <p>Роль: <strong id="profile-role">Создатель</strong></p>
+        </div>
+        <div class="card">
+            <h2>Запись голоса для RVC</h2>
+            <p style="font-size: 14px; color: #888; margin-bottom: 12px;">
+                Запишите 30 секунд своего голоса. Тамада сможет говорить вашим голосом в конкурсах.
+            </p>
+            <div class="voice-recorder">
+                <div class="timer" id="record-timer">00:00</div>
+                <button class="record-btn" id="record-btn" onclick="toggleRecording()">🎤</button>
+                <div id="record-status" style="font-size: 14px; color: #888;">Нажмите для записи</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Нижняя навигация -->
+    <div class="bottom-nav">
+        <button class="nav-item active" data-view="chat" onclick="switchView('chat')">
+            <div class="icon">💬</div>Чат
+        </button>
+        <button class="nav-item" data-view="cameras" onclick="switchView('cameras')">
+            <div class="icon">📷</div>Камеры
+        </button>
+        <button class="nav-item" data-view="devices" onclick="switchView('devices')">
+            <div class="icon">🏠</div>Устройства
+        </button>
+        <button class="nav-item" data-view="profile" onclick="switchView('profile')">
+            <div class="icon">👤</div>Профиль
+        </button>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
