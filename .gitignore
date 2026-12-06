@@ -1,0 +1,159 @@
+# ============================================================
+# AI-TAMADA — .gitignore
+# Царь Батюшка × Qwen (Прораб-Архитектор) — v3.0
+# ============================================================
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# --- Virtualenv / Poetry / Pipenv ---
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.poetry/
+Pipfile.lock
+poetry.lock
+
+# --- Node.js ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm
+.yarn-integrity
+.pnpm-store/
+.next/
+out/
+.nuxt/
+.cache/
+
+# --- Docker ---
+.docker/
+docker-compose.override.yml
+*.dockerenv
+
+# --- WSL2 ---
+*.vhd
+*.vhdx
+*.wslbackup
+
+# --- ИИ-модели (НЕ коммитить — тяжёлые) ---
+*.gguf
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.onnx
+*.ckpt
+models/
+**/models/
+ollama_models/
+*.rvc
+rvc_models/
+*.wav
+*.mp3
+*.flac
+*.ogg
+voice_samples/
+**/voice_sample.wav
+
+# --- Базы данных и векторные хранилища ---
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+episodes.db
+qdrant_data/
+chroma_db/
+*.faiss
+*.index
+
+# --- Логи и кэш ---
+logs/
+**/logs/
+*.log
+*.log.*
+cache/
+**/cache/
+*.cache
+.audit/
+uptime-kuma-data/
+
+# --- Конфиги с секретами ---
+.env
+.env.*
+!.env.example
+*.secret
+secrets/
+*.key
+*.pem
+*.crt
+matrix_secrets.yml
+synapse/*.signing.key
+livekit*.key
+
+# --- IDE ---
+.vscode/
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# --- n8n ---
+n8n-data/
+.n8n/
+
+# --- Obsidian / Markdown-редакторы ---
+.obsidian/
+
+# --- Бэкапы ---
+backups/
+*.bak
+*.tar.gz
+*.zip
+
+# --- Профили пользователей (приватные данные) ---
+users/*/avatar.jpg
+users/*/voice_sample.wav
+users/*/profile.json
+!users/.gitkeep
+!users/README.md
+
+# --- Электронные сборки ---
+float-windows/dist/
+float-windows/release/
+float-windows/*.exe
+float-windows/*.dmg
+float-windows/*.AppImage
+
+# --- PWA сборки ---
+pwa/dist/
+pwa/build/
