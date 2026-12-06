@@ -9,9 +9,6 @@
 - Мнение (System Prompt)
 - Голос (XTTS-сэмпл + RVC-модель)
 - Права: доступ к комнатам, инструментам, скилам
-
-Сценарий «Корпоратив»: Левитан открывает, Жванецкий оценивает, Анна ведёт протокол.
-Все говорят разными голосами через разные Dante-каналы.
 """
 
 from __future__ import annotations
@@ -29,11 +26,11 @@ logger = logging.getLogger("tamada.agents")
 
 # 5 осей характера (Конституция §14)
 PERSONALITY_AXES = {
-    "warmth": {"label": «Теплота», "min": 0.0, "max": 1.0},
-    "formality": {"label": «Формальность», "min": 0.0, "max": 1.0},
-    "humor": {"label": «Юмор", "min": 0.0, "max": 1.0},
-    "confidence": {"label": «Уверенность», "min": 0.0, "max": 1.0},
-    "empathy": {"label": «Эмпатия", "min": 0.0, "max": 1.0},
+    "warmth": {"label": "Теплота", "min": 0.0, "max": 1.0},
+    "formality": {"label": "Формальность", "min": 0.0, "max": 1.0},
+    "humor": {"label": "Юмор", "min": 0.0, "max": 1.0},
+    "confidence": {"label": "Уверенность", "min": 0.0, "max": 1.0},
+    "empathy": {"label": "Эмпатия", "min": 0.0, "max": 1.0},
 }
 
 
@@ -56,10 +53,10 @@ class Agent:
     system_prompt: str = ""
 
     # Голос
-    speaker_wav: str = ""   # XTTS-сэмпл
-    rvc_model: str = ""     # RVC-модель
-    f0_up_key: int = 0      # Сдвиг тона
-    dante_channel: str = "tamada_voice"  # Канал вывода
+    speaker_wav: str = ""
+    rvc_model: str = ""
+    f0_up_key: int = 0
+    dante_channel: str = "tamada_voice"
 
     # Права
     allowed_rooms: list[str] = field(default_factory=list)
@@ -146,13 +143,13 @@ class AgentManager:
             Agent(
                 id="levitan",
                 name="levitan",
-                display_name=«Юрий Левитан",
+                display_name="Юрий Левитан",
                 warmth=0.3,
                 formality=0.9,
                 humor=0.1,
                 confidence=0.9,
                 empathy=0.5,
-                system_prompt=«Ты — Юрий Левитан, легендарный диктор. Говоришь торжественно, мощно, с пафосом. Объявляешь мероприятия, конкурсы, торжественные моменты. Каждое слово весомо.",
+                system_prompt="Ты — Юрий Левитан, легендарный диктор. Говоришь торжественно, мощно, с пафосом. Объявляешь мероприятия, конкурсы, торжественные моменты. Каждое слово весомо.",
                 speaker_wav="agents/levitan/voice_sample.wav",
                 rvc_model="agents/levitan/rvc_model.pth",
                 f0_up_key=-2,
@@ -162,29 +159,29 @@ class AgentManager:
             Agent(
                 id="zhvanetsky",
                 name="zhvanetsky",
-                display_name=«Михаил Жванецкий",
+                display_name="Михаил Жванецкий",
                 warmth=0.6,
                 formality=0.2,
                 humor=0.95,
                 confidence=0.7,
                 empathy=0.6,
-                system_prompt=«Ты — Михаил Жванецкий. Ироничный, философский, наблюдаешь за конкурсами и комментируешь с юмором. Краткие, меткие фразы. Немного грустный, но добрый.",
+                system_prompt="Ты — Михаил Жванецкий. Ироничный, философский, наблюдаешь за конкурсами и комментируешь с юмором. Краткие, меткие фразы. Немного грустный, но добрый.",
                 speaker_wav="agents/zhvanetsky/voice_sample.wav",
                 rvc_model="agents/zhvanetsky/rvc_model.pth",
                 f0_up_key=0,
-                dante_channel="conference",  # Другой канал, не мешает основному голосу
+                dante_channel="conference",
                 allowed_skills=[],
             ),
             Agent(
                 id="anna",
                 name="anna",
-                display_name=«Секретарь Анна",
+                display_name="Секретарь Анна",
                 warmth=0.7,
                 formality=0.8,
                 humor=0.3,
                 confidence=0.6,
                 empathy=0.8,
-                system_prompt=«Ты — Анна, секретарь. Следишь за таймингом, ведешь протокол, напоминаешь о регламенте. Деловой, четкий стиль. Добрая, но настойчивая.",
+                system_prompt="Ты — Анна, секретарь. Следишь за таймингом, ведешь протокол, напоминаешь о регламенте. Деловой, четкий стиль. Добрая, но настойчивая.",
                 speaker_wav="agents/anna/voice_sample.wav",
                 rvc_model="agents/anna/rvc_model.pth",
                 f0_up_key=4,
@@ -220,11 +217,9 @@ class AgentManager:
                 int(agent.active),
             ))
 
-        # Создать директорию агента
         agent_dir = self.agents_dir / agent.id
         agent_dir.mkdir(parents=True, exist_ok=True)
 
-        # Сохранить конфигурацию в JSON
         config_path = agent_dir / "agent.json"
         config_path.write_text(
             json.dumps(agent.to_dict(), ensure_ascii=False, indent=2),
@@ -338,21 +333,13 @@ class AgentManager:
 
     async def speak_as_agent(self, agent_id: str, text: str,
                               room_id: str = None) -> dict:
-        """Произнести текст от имени агента.
-
-        1. Генерация ответа с system_prompt агента через Ollama
-        2. Синтез через XTTS с speaker_wav агента
-        3. RVC-преобразование с rvc_model агента
-        4. Вывод в dante_channel агента
-        5. Отправка в Matrix от имени виртуального пользователя (Этап 19)
-        """
+        """Произнести текст от имени агента."""
         agent = self.get_agent(agent_id)
         if not agent:
             return {"error": f"Агент не найден: {agent_id}"}
 
         import aiohttp, os
 
-        # 1. LLM-генерация с system_prompt агента
         ollama_host = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 
         async with aiohttp.ClientSession() as session:
@@ -364,7 +351,7 @@ class AgentManager:
                     "prompt": text,
                     "stream": False,
                     "options": {
-                        "temperature": 0.3 + agent.humor * 0.4,  # Больше юмора → больше температуры
+                        "temperature": 0.3 + agent.humor * 0.4,
                         "num_predict": 2048,
                     },
                 },
@@ -373,11 +360,8 @@ class AgentManager:
                 data = await resp.json()
                 response = data.get("response", "")
 
-        # 2-4. TTS + RVC + Dante — через голосовой тракт (Этап 6)
-        # В реальной системе: вызов VoicePipeline с конфигом агента
         logger.info(f"Агент {agent_id} говорит: {response[:100]}")
 
-        # 5. Отправка в Matrix (через Tamada-Bot)
         if room_id:
             bot_url = os.environ.get("TAMADA_BOT_URL", "http://localhost:8091")
             async with aiohttp.ClientSession() as session:

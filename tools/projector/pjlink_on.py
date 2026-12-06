@@ -18,7 +18,7 @@ from pjlink import PJLinkClient, PJLinkError
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Включить проектор по PJLink")
- parser.add_argument("--host", required=True, help="IP-адрес проектора")
+    parser.add_argument("--host", required=True, help="IP-адрес проектора")
     parser.add_argument("--port", type=int, default=4352, help="TCP-порт (по умолчанию 4352)")
     parser.add_argument("--password", default=os.environ.get("PROJECTOR_PJLINK_PASSWORD"),
                         help="PJLink-пароль (или из env PROJECTOR_PJLINK_PASSWORD)")
