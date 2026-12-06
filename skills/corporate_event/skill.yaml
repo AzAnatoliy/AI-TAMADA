@@ -1,0 +1,132 @@
+# AI-TAMADA — Скил: corporate_event
+# Этап 26: Сценарий «Корпоратив» — мульти-агентный.
+# Левитан открывает, Жванецкий комментирует, Анна ведёт протокол.
+
+name: corporate_event
+description: «Полный сценарий корпоративного мероприятия: 3 агента, разные голоса, разные каналы»
+version: «1.0.0»
+author: «Qwen (Прораб-Архитектор)"
+
+triggers:
+  - «начни корпоратив»
+  - «корпоративный режим»
+  - «запусти мероприятие»
+  - "corporate event"
+
+parameters:
+  - name: event_name
+    type: string
+    required: true
+    description: «Название мероприятия»
+
+  - name: duration_min
+    type: integer
+    required: false
+    default: 120
+    description: «Длительность (мин)»
+
+# Мульти-агентный сценарий
+# Конституция §14: «Все говорят разными голосами через разные Dante-каналы»
+steps:
+  # 1. Анна: открыть протокол и повестку
+  - name: «Анна: открытие протокола»
+    agent: anna
+    tool: tts_speak
+    params:
+      text: «Добрый день! Открываю протокол мероприятия: {event_name}. Повестка: торжественное открытие, конкурсы, награждение. Время: {duration_min} минут.»
+      agent: anna
+      dante_channel: tamada_voice
+    on_failure: continue
+
+  # 2. Левитан: торжественное открытие
+  - name: «Левитан: торжественное открытие»
+    agent: levitan
+    tool: tts_speak
+    params:
+      text: «Дорогие друзья! Имею честь объявить мероприятие {event_name} открытым! Прошу внимания!»
+      agent: levitan
+      dante_channel: tamada_voice
+    on_failure: abort
+    note: «Главный голос — канал tamada_voice»
+
+  # 3. Свет: конкурсный режим
+  - name: «Свет: торжественный режим»
+    tool: device_control
+    params:
+      device: light_stage
+      action: dim
+      brightness: 100
+    on_failure: continue
+
+  # 4. Презентация на проектор
+  - name: «Слайды: заставка мероприятия»
+    tool: sync_push_deck
+    params:
+      deck_id: event
+      slide: 1
+      target: "@group:all"
+    on_failure: continue
+
+  # 5. Камера на сцену (locked)
+  - name: «Камера: сцена»
+    tool: sync_push_camera
+    params:
+      camera: cam_2
+      target: "@group:all"
+      mode: locked
+    on_failure: continue
+
+  # 6. Анна: запуск таймера
+  - name: «Анна: таймер мероприятия»
+    agent: anna
+    tool: agenda_start_timer
+    params:
+      duration_min: "{duration_min}"
+      title: «Мероприятие: {event_name}"
+    on_failure: continue
+
+# Sidekick: Жванецкий комментирует в процессе
+sidekick:
+  agent: zhvanetsky
+  trigger: «каждые 5 минут»
+  action: «ироничный комментарий хода мероприятия»
+  tool: tts_speak
+  dante_channel: conference  # Другой канал — не мешает основному голосу
+  prompt: «Прокомментируй происходящее на мероприятии. Иронично, кратко, философски.»
+
+# Финал: Левитан закрывает, Анна завершает протокол
+post_actions:
+  - name: «Левитан: торжественное закрытие»
+    agent: levitan
+    tool: tts_speak
+    params:
+      text: «Мероприятие {event_name} объявляю закрытым! Благодарю всех за внимание!»
+      agent: levitan
+      dante_channel: tamada_voice
+
+  - name: «Анна: завершение протокола»
+    agent: anna
+    tool: tts_speak
+    params:
+      text: «Протокол мероприятия завершён. Отчёт будет отправлен в чат.»
+      agent: anna
+      dante_channel: tamada_voice
+
+security:
+  affects_physical_world: true
+  requires_confirmation: true
+  requires_role: [boss, creator]
+
+# Экономия токенов
+economy:
+  generation_cost_tokens: 3000  # Мульти-агентный сценарий — сложнее
+  skill_call_cost_tokens: 500   # Вызов JSON-схемы скила
+  saving_pct: 83
+
+# Агенты в сценарии
+agents_used:
+  - levitan (ведущий, канал tamada_voice)
+  - zhvanetsky (комментатор, канал conference)
+  - anna (секретарь, канал tamada_voice)
+
+# Все говорят разными голосами через разные Dante-каналы (Конституция §14)
