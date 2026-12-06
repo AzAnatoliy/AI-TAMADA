@@ -1,0 +1,57 @@
+# ============================================================
+# AI-TAMADA — Docker Compose для LiveKit (Этап 20)
+# Добавить к collab/docker-compose.collab.yml
+# ============================================================
+
+services:
+
+  # --- Redis (для LiveKit Egress и очередей) ---
+  redis:
+    image: redis:7-alpine
+    container_name: tamada-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks: [tamada-net]
+
+  # --- LiveKit Server (SFU) ---
+  livekit:
+    image: livekit/livekit-server:latest
+    container_name: tamada-livekit
+    restart: unless-stopped
+    ports:
+      - "7880:7880"    # HTTP API
+      - "7881:7881/udp" # WebRTC (UDP)
+      - "7882:7882"     # WebRTC TCP fallback
+      - "50000-51000:50000-51000/udp"  # WebRTC порты
+    volumes:
+      - ./collab/livekit/config.yaml:/etc/livekit.yaml:ro
+      - livekit-data:/data
+    depends_on:
+      - redis
+    networks: [tamada-net]
+
+  # --- LiveKit Egress (запись + транскрипция) ---
+  livekit-egress:
+    image: livekit/egress:latest
+    container_name: tamada-egress
+    restart: unless-stopped
+    environment:
+      - LK_API_KEY=APIsecretkeyreplacewithrealkey
+      - LK_API_SECRET=secret-replace-with-real-secret
+      - LK_URL=ws://livekit:7880
+      - REDIS_ADDRESS=redis:6379
+      - OLLAMA_HOST=http://ollama:11434
+    volumes:
+      - egress-data:/data
+    depends_on:
+      - livekit
+      - redis
+    networks: [tamada-net]
+
+volumes:
+  redis-data:
+  livekit-data:
+  egress-data:

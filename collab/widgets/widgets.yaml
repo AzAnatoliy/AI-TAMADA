@@ -1,0 +1,111 @@
+# ============================================================
+# AI-TAMADA — Виджеты для Matrix/Electron (Этап 22)
+# Конституция §17: Плавающие окна + виджеты для презентаций и камер.
+# ============================================================
+
+# Типы виджетов
+widget_types:
+  deck:
+    name: «Презентация (слайды)"
+    description: «Показывает слайды презентации, синхронизированные через Sync-Service"
+    renderer: "float-windows/renderer/index.html?type=deck"
+    min_size: [640, 480]
+    default_size: [1280, 720]
+    supported_modes: [follow, free, locked]
+    sync_commands:
+      - push_deck
+      - close_widget
+
+  camera:
+    name: «Камера (live feed)"
+    description: «Показывает живой поток с камеры (через LiveKit WebRTC)"
+    renderer: "float-windows/renderer/index.html?type=camera"
+    min_size: [320, 240]
+    default_size: [480, 360]
+    supported_modes: [follow, free, locked]
+    sync_commands:
+      - push_camera
+      - close_widget
+
+  video:
+    name: «Видео-плеер"
+    description: «Воспроизводит видео с синхронизированной позицией"
+    renderer: "float-windows/renderer/index.html?type=video"
+    min_size: [640, 360]
+    default_size: [1280, 720]
+    supported_modes: [follow, free]
+    sync_commands:
+      - push_video
+      - close_widget
+
+  timer:
+    name: «Таймер (повестка)»
+    description: «Таймер для повестки (Этап 24)»
+    renderer: "float-windows/renderer/index.html?type=timer"
+    min_size: [200, 100]
+    default_size: [300, 150]
+    supported_modes: [follow, locked]
+    sync_commands:
+      - push_timer
+
+  protocol:
+    name: «Протокол (live)»
+    description: «Живой протокол встречи (Этап 24)»
+    renderer: "float-windows/renderer/index.html?type=protocol"
+    min_size: [400, 300]
+    default_size: [600, 400]
+    supported_modes: [follow, free]
+
+  chat:
+    name: «Чат (виджет)»
+    description: «Встроенный чат Matrix в плавающем окне"
+    renderer: "float-windows/renderer/index.html?type=chat"
+    min_size: [300, 400]
+    default_size: [400, 600]
+    supported_modes: [follow, free]
+
+# Режимы окон (Конституция §17)
+modes:
+  follow:
+    description: «Окно следует за главным (state sync)»
+    closable: true
+    resizable: true
+
+  free:
+    description: «Пользователь может двигать и закрыть»
+    closable: true
+    resizable: true
+
+  locked:
+    description: «Без рамки, нельзя закрыть (для проектора)»
+    closable: false
+    resizable: false
+    frameless: true
+
+# Push-команды из чата (Конституция §17)
+push_commands:
+  - pattern: "/push deck:{slide} {target}"
+    action: sync_push_deck
+    example: "/push deck:12 @group:арена"
+
+  - pattern: "/push camera:{camera_id} {target}"
+    action: sync_push_camera
+    example: "/push camera:1 @room:планёрка"
+
+  - pattern: "/lock {target}"
+    action: sync_lock
+    example: "/lock @group:guests"
+
+  - pattern: "/unlock {target}"
+    action: sync_unlock
+    example: "/unlock @group:guests"
+
+  - pattern: "/close {widget_id}"
+    action: sync_close_widget
+    example: "/close camera-1"
+
+# Проектор Epson L2 (Конституция §17)
+projector:
+  mode: locked  # Только контент, без интерфейса чата
+  widget_type: deck
+  display: 1    # Второй монитор (проектор)

@@ -1,0 +1,72 @@
+# ============================================================
+# AI-TAMADA — LiveKit configuration (Этап 20)
+# Конституция §16: LiveKit SFU (до 30 участников, низкая задержка).
+# ============================================================
+
+# Базовые настройки
+port: 7880          # HTTP API
+rtc_port: 7881      # WebRTC (UDP)
+rtc.tcp_port: 7882  # WebRTC over TCP (fallback)
+
+# Адреса (внутри Docker)
+bind_addresses:
+  - "0.0.0.0"
+
+# External IPs (для NAT)
+# Для локальной сети — IP сервера
+rtc.use_external_ip: false
+
+# Logging
+log_level: info
+
+# Ключи API (генерировать через livekit-cli create-api-key)
+keys:
+  APIsecretkeyreplacewithrealkey: "secret-replace-with-real-secret"
+
+# WebRTC настройки
+rtc:
+  port_range_start: 50000
+  port_range_end: 51000
+  enable_loopback: false
+  # Для локальной сети — не используем STUN/TURN
+  stun_servers: []
+  turn_servers: []
+
+# Запись (LiveKit Egress, для авто-протокола — Конституция §16)
+record:
+  enabled: true
+  redis:
+    address: tamada-redis:6379
+  output_path: /data/recordings
+  # Авто-протокол через LLM после записи
+  auto_transcribe: true
+  transcribe_model: "tamada"  # Ollama
+
+# Room defaults
+room:
+  auto_create: true
+  empty_timeout: 300        # Комната удаляется через 5 мин после выхода всех
+  enable_remote_unmute: true
+  max_participants: 30      # Конституция §16: до 30 участников
+
+# Участники
+participant:
+  allow_reconnect: true
+  reconnect_timeout: 120
+
+# Webhooks (на Tamada-Bot для интеграции)
+webhook:
+  api_key: "APIsecretkeyreplacewithrealkey"
+  urls:
+    - "http://tamada-bot:8091/livekit-webhook"
+
+# Интеграция с Dante (Этап 5)
+# LiveKit выводит аудио конференций в отдельный Dante-канал (3-4),
+# чтобы микшер мог независимо обрабатывать голос Тамады (1-2)
+audio:
+  sample_rate: 48000
+  channels: 2
+  dante_output:
+    enabled: true
+    device: "Dante Virtual Soundcard"
+    channels: [3, 4]  # tx 2-3 → микшер 3-4
