@@ -1,0 +1,43 @@
+# AI-TAMADA — Инструмент: pjlink_switch_input
+name: pjlink_switch_input
+description: "Переключить вход проектора Epson L2 (RGB1, DIGITAL/HDMI, LAN, и т.д.)."
+version: "1.0.0"
+category: projector
+tags: [projector, epson, pjlink, input, switch]
+
+triggers:
+  - "переключи вход"
+  - "вход проектора"
+  - "switch input"
+
+parameters:
+  - name: host
+    type: string
+    required: true
+    default_env: PROJECTOR_IP
+  - name: port
+    type: integer
+    required: false
+    default: 4352
+  - name: password
+    type: string
+    required: false
+    default_env: PROJECTOR_PJLINK_PASSWORD
+  - name: input
+    type: string
+    required: true
+    enum: [RGB1, RGB2, VIDEO, SVIDEO, DIGITAL, LAN, USB]
+    description: "Имя входа. DIGITAL=HDMI, LAN=сетевой вход (для презентаций)."
+
+returns:
+  type: boolean
+
+security:
+  affects_physical_world: true
+  requires_confirmation: true
+  requires_role: [boss, creator]
+
+execute:
+  command: "python pjlink_switch_input.py --host {host} --input {input}"
+  timeout_sec: 10
+  success_exit_code: 0

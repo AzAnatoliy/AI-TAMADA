@@ -1,0 +1,38 @@
+# AI-TAMADA — Инструмент: pjlink_off
+name: pjlink_off
+description: "Выключить проектор Epson L2 по PJLink."
+version: "1.0.0"
+category: projector
+tags: [projector, epson, pjlink, power, off]
+
+triggers:
+  - "выключи проектор"
+  - "потуши проектор"
+  - "projector off"
+
+parameters:
+  - name: host
+    type: string
+    required: true
+    default_env: PROJECTOR_IP
+  - name: port
+    type: integer
+    required: false
+    default: 4352
+  - name: password
+    type: string
+    required: false
+    default_env: PROJECTOR_PJLINK_PASSWORD
+
+returns:
+  type: boolean
+
+security:
+  affects_physical_world: true
+  requires_confirmation: true
+  requires_role: [boss, creator]
+
+execute:
+  command: "python pjlink_off.py --host {host} --port {port}"
+  timeout_sec: 10
+  success_exit_code: 0

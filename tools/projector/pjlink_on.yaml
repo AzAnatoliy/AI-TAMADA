@@ -1,0 +1,65 @@
+# AI-TAMADA — Инструмент: pjlink_on
+# Включить проектор Epson L2 по PJLink.
+# См. Конституцию §7.
+
+name: pjlink_on
+description: "Включить проектор Epson L2 по PJLink (TCP порт 4352)."
+version: "1.0.0"
+author: "Qwen (Прораб-Архитектор)"
+
+# Категория и теги
+category: projector
+tags: [projector, epson, pjlink, power, on]
+
+# Триггеры (когда вызывать)
+triggers:
+  - "включи проектор"
+  - "вруб проектор"
+  - "projector on"
+  - "start projector"
+
+# Параметры
+parameters:
+  - name: host
+    type: string
+    required: true
+    description: "IP-адрес проектора"
+    default_env: PROJECTOR_IP
+    example: "192.168.1.100"
+
+  - name: port
+    type: integer
+    required: false
+    default: 4352
+    description: "TCP-порт PJLink"
+
+  - name: password
+    type: string
+    required: false
+    default_env: PROJECTOR_PJLINK_PASSWORD
+    description: "PJLink-пароль (если задан в проекторе)"
+
+# Возвращаемое значение
+returns:
+  type: boolean
+  description: "true — проектор включён, false — ошибка"
+
+# Безопасность
+security:
+  affects_physical_world: true
+  requires_confirmation: true
+  requires_role: [boss, creator]
+  # Правило 4 Конституции: физический мир — только через подтверждение
+
+# Зависимости
+dependencies:
+  - pjlink.py (библиотека PJLink)
+
+# Выполнение
+execute:
+  command: "python pjlink_on.py --host {host} --port {port}"
+  timeout_sec: 10
+  success_exit_code: 0
+
+# Экономия токенов
+# Вместо генерации кода (~800 токенов) — вызов готового инструмента (~100 токенов JSON-схемы)

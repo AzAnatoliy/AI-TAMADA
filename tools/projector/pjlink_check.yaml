@@ -1,0 +1,52 @@
+# AI-TAMADA — Инструмент: pjlink_check
+name: pjlink_check
+description: "Проверить статус проектора Epson L2: питание, вход, ошибки."
+version: "1.0.0"
+category: projector
+tags: [projector, epson, pjlink, status, check]
+
+triggers:
+  - "статус проектора"
+  - "проверь проектор"
+  - "projector status"
+
+parameters:
+  - name: host
+    type: string
+    required: true
+    default_env: PROJECTOR_IP
+  - name: port
+    type: integer
+    required: false
+    default: 4352
+  - name: password
+    type: string
+    required: false
+    default_env: PROJECTOR_PJLINK_PASSWORD
+
+returns:
+  type: object
+  fields:
+    - name: reachable
+      type: boolean
+    - name: power
+      type: string
+      enum: [on, off, cooling, warmup, unavailable]
+    - name: input
+      type: string
+    - name: errors
+      type: object
+    - name: name
+      type: string
+    - name: model
+      type: string
+
+security:
+  affects_physical_world: false  # Чтение, не воздействие
+  requires_confirmation: false
+  requires_role: [guest, boss, creator, admin]
+
+execute:
+  command: "python pjlink_check.py --host {host} --port {port} --json"
+  timeout_sec: 10
+  success_exit_code: 0
