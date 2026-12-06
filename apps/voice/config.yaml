@@ -1,0 +1,95 @@
+# AI-TAMADA — Конфигурация голосового тракта (Этап 6)
+# См. Конституцию §5.
+
+# Вход: Behringer (XLR/USB) + ASIO
+input:
+  device: "Behringer ASIO"
+  sample_rate: 48000   # 48 kHz
+  channels: 1          # Моно (один микрофон)
+  block_size: 480      # 10ms при 48kHz
+  asio_driver: "Behringer USB Audio ASIO Driver"
+
+# VAD: Silero (детекция речи)
+vad:
+  model: "silero_vad"
+  threshold: 0.5
+  min_speech_duration_ms: 250
+  max_silence_duration_ms: 1500  # Молчание 1.5с = конец фразы
+
+# STT: faster-whisper
+stt:
+  model: "medium"       # medium = баланс скорости/качества
+  language: "ru"
+  device: "auto"        # GPU если доступен, иначе CPU
+  compute_type: "int8"  # int8 = быстро, мало памяти
+  beam_size: 5
+
+# LLM: Ollama (Тамада)
+llm:
+  host: "http://localhost:11434"
+  model: "tamada"
+  temperature: 0.3
+  num_predict: 2048
+  stream: false
+
+# TTS: XTTS v2 (клонирование голоса)
+tts:
+  model: "tts_models/multilingual/multi-dataset/xtts_v2"
+  language: "ru"
+  speaker_wav: "agents/levitan/voice_sample.wav"
+  temperature: 0.75
+  length_penalty: 1.0
+  repetition_penalty: 5.0
+
+# RVC: Преобразование голоса
+rvc:
+  model: "agents/levitan/rvc_model.pth"
+  f0_up_key: 0          # Сдвиг высоты тона (0 = без сдвига)
+  f0_method: "crepe"    # crepe = лучший для речи
+  index_rate: 0.75
+  protect: 0.33
+
+# Вывод: Dante Virtual Soundcard → микшер
+output:
+  device: "Dante Virtual Soundcard"
+  channels: 2           # Стерео
+  sample_rate: 48000
+  buffer_size: 480      # 10ms
+
+# Агенты (голоса по умолчанию)
+agents:
+  levitan:
+    speaker_wav: "agents/levitan/voice_sample.wav"
+    rvc_model: "agents/levitan/rvc_model.pth"
+    f0_up_key: -2       # Левитан — ниже
+  zhvanetsky:
+    speaker_wav: "agents/zhvanetsky/voice_sample.wav"
+    rvc_model: "agents/zhvanetsky/rvc_model.pth"
+    f0_up_key: 0
+  anna:
+    speaker_wav: "agents/anna/voice_sample.wav"
+    rvc_model: "agents/anna/rvc_model.pth"
+    f0_up_key: 4        # Анна — выше
+
+# Тайминги (целевые)
+timings:
+  target_total_ms: 1500   # 1.5с весь тракт
+  max_total_ms: 2000      # 2с максимум
+  asio_capture_ms: 200
+  vad_ms: 50
+  whisper_ms: 300
+  llm_ms: 500
+  tts_ms: 300
+  rvc_ms: 200
+  dante_output_ms: 50
+
+# Зависимости
+requirements:
+  - sounddevice
+  - numpy
+  - torch
+  - torchaudio
+  - faster-whisper
+  - TTS  # Coqui XTTS v2
+  - rvc-python
+  - aiohttp
