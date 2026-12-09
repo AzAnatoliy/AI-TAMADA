@@ -7,9 +7,6 @@
 Возвращает:
     0 — успех (проектор включён)
     1 — ошибка
-
-SECURITY FIX (P0): починен отступ — строка parser.add_argument("--host", ...)
-имела 1 пробел вместо 4 → IndentationError.
 """
 
 import argparse
