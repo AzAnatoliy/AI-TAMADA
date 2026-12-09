@@ -9,12 +9,6 @@
 - Мнение (System Prompt)
 - Голос (XTTS-сэмпл + RVC-модель)
 - Права: доступ к комнатам, инструментам, скилам
-
-Сценарий «Корпоратив»: Левитан открывает, Жванецкий оценивает, Анна ведёт протокол.
-Все говорят разными голосами через разные Dante-каналы.
-
-SECURITY FIX (P0): типографские кавычки « » заменены на ASCII " —
-иначе Python падает с SyntaxError: invalid character '«' (U+00AB).
 """
 
 from __future__ import annotations
@@ -59,10 +53,10 @@ class Agent:
     system_prompt: str = ""
 
     # Голос
-    speaker_wav: str = ""   # XTTS-сэмпл
-    rvc_model: str = ""     # RVC-модель
-    f0_up_key: int = 0      # Сдвиг тона
-    dante_channel: str = "tamada_voice"  # Канал вывода
+    speaker_wav: str = ""
+    rvc_model: str = ""
+    f0_up_key: int = 0
+    dante_channel: str = "tamada_voice"
 
     # Права
     allowed_rooms: list[str] = field(default_factory=list)
@@ -175,7 +169,7 @@ class AgentManager:
                 speaker_wav="agents/zhvanetsky/voice_sample.wav",
                 rvc_model="agents/zhvanetsky/rvc_model.pth",
                 f0_up_key=0,
-                dante_channel="conference",  # Другой канал, не мешает основному голосу
+                dante_channel="conference",
                 allowed_skills=[],
             ),
             Agent(
@@ -223,11 +217,9 @@ class AgentManager:
                 int(agent.active),
             ))
 
-        # Создать директорию агента
         agent_dir = self.agents_dir / agent.id
         agent_dir.mkdir(parents=True, exist_ok=True)
 
-        # Сохранить конфигурацию в JSON
         config_path = agent_dir / "agent.json"
         config_path.write_text(
             json.dumps(agent.to_dict(), ensure_ascii=False, indent=2),
@@ -341,21 +333,13 @@ class AgentManager:
 
     async def speak_as_agent(self, agent_id: str, text: str,
                               room_id: str = None) -> dict:
-        """Произнести текст от имени агента.
-
-        1. Генерация ответа с system_prompt агента через Ollama
-        2. Синтез через XTTS с speaker_wav агента
-        3. RVC-преобразование с rvc_model агента
-        4. Вывод в dante_channel агента
-        5. Отправка в Matrix от имени виртуального пользователя (Этап 19)
-        """
+        """Произнести текст от имени агента."""
         agent = self.get_agent(agent_id)
         if not agent:
             return {"error": f"Агент не найден: {agent_id}"}
 
         import aiohttp, os
 
-        # 1. LLM-генерация с system_prompt агента
         ollama_host = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 
         async with aiohttp.ClientSession() as session:
@@ -367,7 +351,7 @@ class AgentManager:
                     "prompt": text,
                     "stream": False,
                     "options": {
-                        "temperature": 0.3 + agent.humor * 0.4,  # Больше юмора → больше температуры
+                        "temperature": 0.3 + agent.humor * 0.4,
                         "num_predict": 2048,
                     },
                 },
@@ -376,11 +360,8 @@ class AgentManager:
                 data = await resp.json()
                 response = data.get("response", "")
 
-        # 2-4. TTS + RVC + Dante — через голосовой тракт (Этап 6)
-        # В реальной системе: вызов VoicePipeline с конфигом агента
         logger.info(f"Агент {agent_id} говорит: {response[:100]}")
 
-        # 5. Отправка в Matrix (через Tamada-Bot)
         if room_id:
             bot_url = os.environ.get("TAMADA_BOT_URL", "http://localhost:8091")
             async with aiohttp.ClientSession() as session:

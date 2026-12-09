@@ -1,22 +1,11 @@
 # ============================================================
 # AI-TAMADA — Базовая инфраструктура (Этап 1: Мозг)
 # Docker Desktop + WSL2 + NVIDIA RTX 3080 (10 GB VRAM)
-# Царь Батюшка × Qwen (Прораб-Архитектор) — v3.0
 # ============================================================
 #
-# SECURITY FIX (P0): все проброшенные порты привязаны к 127.0.0.1.
-# Раньше "11434:11434" слушало на 0.0.0.0 — любой в LAN мог достучаться
-# до Ollama/Qdrant/n8n/Kuma без auth. Теперь только localhost.
-# Для внешнего доступа ставьте reverse-proxy (nginx/caddy) с TLS + auth.
-#
-# Запуск:
-#   cd C:\AI-TAMADA\infra
-#   cp .env.example .env   (заполнить секреты)
-#   docker compose up -d
-#
-# Проверка:
-#   docker compose ps
-#   docker exec tamada-ollama bash /config/pull-models.sh
+# Безопасность (исправлено после аудита):
+#   Все порты привязаны к 127.0.0.1 (не 0.0.0.0).
+#   Доступ снаружи — только через reverse-proxy с TLS + auth.
 # ============================================================
 
 networks:
@@ -32,16 +21,12 @@ volumes:
 
 services:
 
-  # =========================================================
-  # ЭТАП 1: МОЗГ — Ollama (GPU)
-  # Локальный инференс LLM. Порт 11434 (только localhost).
-  # =========================================================
   ollama:
     image: ollama/ollama:latest
     container_name: tamada-ollama
     restart: unless-stopped
     ports:
-      - "127.0.0.1:11434:11434"
+      - "127.0.0.1:11434:11434"   # localhost only
     volumes:
       - ollama-models:/root/.ollama
       - ./ollama:/config:ro
@@ -59,33 +44,25 @@ services:
               capabilities: [gpu]
     networks: [tamada-net]
 
-  # =========================================================
-  # Векторная БД — Qdrant (семантическая память, уровень 3)
-  # Порт 6333 (HTTP), 6334 (gRPC) — только localhost.
-  # =========================================================
   qdrant:
     image: qdrant/qdrant:latest
     container_name: tamada-qdrant
     restart: unless-stopped
     ports:
-      - "127.0.0.1:6333:6333"
-      - "127.0.0.1:6334:6334"
+      - "127.0.0.1:6333:6333"     # localhost only
+      - "127.0.0.1:6334:6334"     # localhost only (gRPC)
     volumes:
       - qdrant-data:/qdrant/storage
     environment:
       - QDRANT__SERVICE__GRPC_PORT=6334
     networks: [tamada-net]
 
-  # =========================================================
-  # Open WebUI — фронтенд Тамады (пользовательский слой)
-  # Порт 3000 (localhost). Подключается к Ollama.
-  # =========================================================
   open-webui:
     image: ghcr.io/open-webui/open-webui:main
     container_name: tamada-webui
     restart: unless-stopped
     ports:
-      - "127.0.0.1:3000:8080"
+      - "127.0.0.1:3000:8080"     # localhost only (WEBUI_AUTH=true включён)
     volumes:
       - open-webui-data:/app/backend/data
     environment:
@@ -99,16 +76,12 @@ services:
       - qdrant
     networks: [tamada-net]
 
-  # =========================================================
-  # ЭТАП 3: ДИРИЖЁР — n8n (оркестратор)
-  # Порт 5678 (localhost). Маршрутизация задач между моделями.
-  # =========================================================
   n8n:
     image: n8nio/n8n:latest
     container_name: tamada-n8n
     restart: unless-stopped
     ports:
-      - "127.0.0.1:5678:5678"
+      - "127.0.0.1:5678:5678"     # localhost only
     volumes:
       - n8n-data:/home/node/.n8n
       - ../orchestrator:/workspace:ro
@@ -117,6 +90,9 @@ services:
       - N8N_PORT=5678
       - N8N_PROTOCOL=http
       - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=${N8N_USER:-admin}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_PASSWORD}
       - OLLAMA_HOST=http://ollama:11434
       - QDRANT_HOST=http://qdrant:6333
       - WEBUI_HOST=http://open-webui:8080
@@ -125,16 +101,12 @@ services:
       - qdrant
     networks: [tamada-net]
 
-  # =========================================================
-  # Мониторинг — Uptime Kuma (Этап 12, но поднимаем сразу)
-  # Порт 3001 (localhost). Следит за всеми сервисами.
-  # =========================================================
   uptime-kuma:
     image: louislam/uptime-kuma:1
     container_name: tamada-kuma
     restart: unless-stopped
     ports:
-      - "127.0.0.1:3001:3001"
+      - "127.0.0.1:3001:3001"     # localhost only
     volumes:
       - uptime-kuma-data:/app/data
     networks: [tamada-net]
